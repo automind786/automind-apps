@@ -2,7 +2,38 @@ PROJECT TYPE: Static web app
 PROJECT NAME: AutoMind App
 
 EARLIER REQUESTS (keep these features):
-- none
+- Fix the errors from the last failed build. Change only what is broken.
+ # Agent log
+
+ ## 2026-12-24 10:29 UTC: SUCCESS
+
+API calls: 7. Files changed: 3.
+
+- completed: `index.html`
+- completed: `style.css`
+- completed: `app.js`
+
+ ## 2026-12-24 07:14 UTC: SUCCESS
+
+API calls: 29. Files changed: 3.
+
+- completed: `index.html`
+- completed: `style.css`
+- completed: `app.js`
+
+ ## 2026-12-23 17:35 UTC: SUCCESS
+
+API calls: 11. Files changed: 3.
+
+- completed: `index.html`
+- completed: `style.css`
+- completed: `app.js`
+
+
+{
+  "prompt_hash": "6f17de2b02d0bff7",
+  "project_type": "Static web app",
+  "summary": "B
 
 NEW REQUEST:
 Fix the errors from the last failed build. Change only what is broken.
@@ -75,75 +106,74 @@ API calls: 11. Files changed: 3.
 }
 
 SPEC:
-**Specification: AutoMind Habit Demo – Static Mobile Web App**
-
-**Project Type:** Vanilla HTML/CSS/JS, no CDN, fully offline, localStorage persistence.
+**Specification – AutoMind Habit Demo (static mobile‑first web app, no CDN, offline‑ready)**  
 
 ---
 
- ### Files & Dependencies  
-- `index.html` (mobile‑first)  
-- `style.css`  
-- `app.js`  
-
-All files self‑contained; no external resources.
-
----
-
- #### 1. index.html
-- **Header:** `<h1>AutoMind Habit Demo</h1>` + `<span id="today">${new Date().toLocaleDateString()}</span>`.  
-- **Form:** `<input type="text" id="habitName" placeholder="Habit name">` + `<button id="addBtn">Add</button>`.  
-- **Counter:** `<div id="counter">0</div>`.  
-- **List container:** `<ul id="habitsList"></ul>`.  
-- **Footer badge:** `<p class="badge">Built by AutoMind Studio</p>`.  
-- **Links:** `<link rel="stylesheet" href="style.css">`, `<script src="app.js"></script>`.
+ ### 1. `index.html`
+- **Document**: `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>AutoMind Habit Demo</title>`  
+- **Header**: `<header class="app-header"><h1>AutoMind Habit Demo</h1><span id="date"></span></header>` – title and today’s date (e.g., “Dec 24 2026”).  
+- **Add‑habit form**: `<form id="habit-form"><input type="text" id="habit-input" placeholder="New habit"><button type="submit">Add</button></form>` – large touch target (≥48 px).  
+- **Summary counter**: `<section id="summary"><span id="habit-count">0</span> habit(s)</section>` – updates dynamically.  
+- **Habit list**: `<ul id="habit-list"></ul>` – each item: `<li class="habit-item"><input type="checkbox"><span class="habit-text"></span><button class="delete-btn">✕</button></li>` – checkbox animates on toggle, delete button shows hover/active states.  
+- **Footer badge**: `<footer class="app-footer"><div class="footer-badge">Built by AutoMind Studio</div></footer>` – centered.  
+- **Links**: `<link rel="stylesheet" href="style.css"><script src="app.js" defer></script>` – only local files.  
+- **No external scripts, no CDN, works offline**.
 
 ---
 
- #### 2. style.css  
-- Dark palette: background `#0d1117`, card `#161b22`, text `#21262d`.  
-- Accent colors: emerald `#3fb950`, purple `#6a0dad`.  
-- Minimum touch target ≥ 48 px (buttons, checkboxes, list items).  
-- Smooth transitions on `.card` and `.streak-badge`.  
-- Animations: checkbox toggle, delete button hover/active.  
-- Centered footer badge.
+ ### 2. `style.css`
+- **Root variables**: `--bg:#0d1117`, `--card:#161b22`, `--accent-emerald:#6cb4ee`, `--accent-purple:#c779d3`, `--text:#fff`, `--text-muted:#8b949e`.  
+- **Body**: `background:var(--bg); color:var(--text); font-size:16px; margin:0; padding:1rem; min-height:100vh; display:flex; flex-direction:column;` – dark theme, responsive padding.  
+- **Header / Footer**: `background:var(--bg); color:var(--text); padding:0.5rem 1rem; display:flex; justify-content:space-between; align-items:center;` – fixed height, centered badge.  
+- **Form**: `display:flex; gap:0.5rem; margin:1rem 0;` – input `width:70%; padding:0.5rem; border:1px solid var(--accent-emerald); border-radius:4px; background:var(--bg); color:var(--text);` – button `padding:0.5rem 1rem; border-radius:4px; background:var(--accent-purple); color:var(--text); cursor:pointer;`.  
+- **Summary**: `text-align:center; margin:0.5rem 0; font-weight:bold;`.  
+- **Habit list**: `list-style:none; padding:0; margin:0; flex:1;` – each `.habit-item`: `display:flex; align-items:center; padding:0.5rem; margin:0.5rem 0; background:var(--card); border-radius:6px; box-shadow:0 1px 3px rgba(0,0,0,0.2); transition:background 0.2s, transform 0.2s;`  
+- **Checkbox**: `width:48px; height:48px; appearance:none; margin-right:0.5rem; cursor:pointer; transition:transform 0.2s;` – checked state scales (e.g., `transform:scale(1.2)`).  
+- **Delete button**: `background:transparent; border:none; color:#ff7a7a; padding:0.2rem 0.5rem; border-radius:4px; cursor:pointer; transition:background 0.2s;}` – hover/active background `#ff9999`.  
+- **Footer badge**: `text-align:center; padding:0.5rem; background:var(--bg); color:var(--text-muted);`.  
+- **Touch targets**: All interactive elements ≥48 px; layout adapts to viewport <600 px (stacking, full‑width inputs).  
+- **Animations**: smooth background and transform transitions (0.2 s) for cards, checkboxes, delete buttons.
 
 ---
 
- #### 3. app.js  
-- On DOM ready: read `localStorage.getItem('habits')` → array of `{id, name, completed, streak}`.  
-- **Functions:**  
-  - `addHabit(name)` – push new object, mark incomplete, assign id, compute streak, save to localStorage, re‑render.  
-  - `toggleHabit(id, completed)` – update stored value, recompute streak, persist.  
-  - `deleteHabit(id)` – remove entry, persist.  
-  - `render()` – clear `#habitsList`, iterate saved habits, create `<li>` with checkbox, badge, delete button.  
-- Daily progress stats displayed next to counter.  
-- Offline: uses only `localStorage`; no network calls.
+ ### 3. `app.js`
+- **On `DOMContentLoaded`**:
+  1. Load habits from `localStorage` under key `"habits"` (array). If missing, initialize `[]`.
+  2. Render the list and summary via `renderHabits()` and `updateSummary()`.
+  3. Register form submit handler:
+     - Prevent default.
+     - Read input value; if non‑empty create habit object `{id: Date.now(), text: value, completed:false, createdAt:new Date()}`.
+     - Push to array, save to `localStorage`, call `renderHabits()`.
+  4. Attach event listeners:
+     - **Delete** (`.delete-btn`): remove habit by `id`, save, re‑render.
+     - **Checkbox change** (`.habit-item input[type=checkbox]`): toggle `habit.completed`, save, update summary and visual state.
+  5. **Streak calculation**:
+     - Sort habits by `createdAt`.
+     - Track consecutive days since the last completed habit; compute current streak and longest streak.
+     - Display streak text (e.g., “Streak: 5 days”) in a dedicated element (`#streak`) within the summary section.
+- **Persistence**: All data stored locally; no network requests → offline ready.
+- **Functions** (exported only for internal use):
+  - `saveHabits()` – writes current array to `localStorage`.
+  - `renderHabits()` – clears `#habit-list`, creates `<li>` for each habit, sets checkbox checked state, wires delete and toggle listeners.
+  - `updateSummary()` – sets `#habit-count` text to array length, updates `#streak` text with current streak value.
+- **Empty state**: If array length is 0, render a placeholder `<li class="empty-msg">No habits yet – add one above!</li>` (styled with centered text, same card background).  
 
 ---
 
- ### Test Cases (testable)
+ ### Acceptance Criteria
+- All UI elements exist exactly as described; no missing or extra tags.  
+- Dark UI uses the specified color palette; touch targets meet the 48 px minimum.  
+- Checkbox animation (scale) and delete button hover/active states are present.  
+- Habit creation, deletion, and toggle persistence work via `localStorage`.  
+- Streak logic correctly calculates consecutive days and updates the UI.  
+- The app renders an empty‑state message when no habits exist.  
+- No external resources (CDN, fonts, libraries) are loaded; the app functions offline.  
 
-| ID | Action | Expected Result |
-|----|--------|-----------------|
-| TC‑01 | Page loads | Header shows “AutoMind Habit Demo” and today’s date; input field present; counter = 0; list empty; badge visible. |
-| TC‑02 | Enter habit name, click **Add** | New `<li>` appears, counter increments to 1, habit marked incomplete. |
-| TC‑03 | Check habit box | Badge turns green, streak badge increments (e.g., shows “2 days”). |
-| TC‑04 | Uncheck same habit again | Streak resets or continues according to logic; counter unchanged. |
-| TC‑05 | Click **Delete** | Item removed from list, counter decrements, localStorage updated. |
-| TC‑06 | Reload page | All data restored from localStorage; state matches after deletions/updates. |
-
----
-
- ### Fixes Applied (from last failed build)  
-- Added explicit `<link>` for `style.css` and `<script>` for `app.js` inside `<head>`.  
-- Linked `app.js` before closing the body.  
-- Used proper IDs (`id="habitName"`, etc.) and ensured they match markup.  
-- Implemented `localStorage` sync on load and after every mutation.  
-- Set minimum touch‑target padding (≥ 48 px) around interactive elements.
+*Only the above changes are required; existing working features are retained.*
 
 RULES:
 - index.html, style.css, app.js only, with relative paths. index.html is the app itself and must not redirect to dashboard.html.
 - Improve the existing app; do not remove working features.
 - Never create or change dashboard.html or app_config.json.
-- Build id: 1798180815670
+- Build id: 1798180889762
