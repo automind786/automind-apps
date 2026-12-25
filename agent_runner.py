@@ -173,6 +173,10 @@ class Brain:
             ("deepseek", "DeepSeek", "DEEPSEEK_API_KEY", (os.getenv("DEEPSEEK_BASE_URL") or "https://api.deepseek.com"), "deepseek-flash"),
             ("openrouter", "OpenRouter", "OPENROUTER_API_KEY", (os.getenv("OPENROUTER_BASE_URL") or "https://openrouter.ai/api/v1"), "openrouter/auto"),
             ("groq", "Groq", "GROQ_API_KEY", (os.getenv("GROQ_BASE_URL") or "https://api.groq.com/openai/v1"), "openai/gpt-oss-120b"),
+            ("mistral", "Mistral", "MISTRAL_API_KEY", (os.getenv("MISTRAL_BASE_URL") or "https://api.mistral.ai/v1"), "mistral-small-latest"),
+            ("nvidia", "NVIDIA NIM", "NVIDIA_API_KEY", (os.getenv("NVIDIA_BASE_URL") or "https://integrate.api.nvidia.com/v1"), "meta/llama-3.1-70b-instruct"),
+            ("cohere", "Cohere", "COHERE_API_KEY", (os.getenv("COHERE_BASE_URL") or "https://api.cohere.ai/compatibility/v1"), "command-a-03-2025"),
+            ("sambanova", "SambaNova", "SAMBANOVA_API_KEY", (os.getenv("SAMBANOVA_BASE_URL") or "https://api.sambanova.ai/v1"), "Meta-Llama-3.3-70B-Instruct"),
         ]
         cf_token = os.getenv("CLOUDFLARE_API_TOKEN", "").strip()
         cf_account = os.getenv("CLOUDFLARE_ACCOUNT_ID", "").strip()
@@ -195,6 +199,10 @@ class Brain:
             "deepseek": "deepseek-v4-pro",
             "openrouter": "openrouter/auto",
             "groq": "openai/gpt-oss-120b",
+            "mistral": "mistral-small-latest",
+            "nvidia": "meta/llama-3.1-70b-instruct",
+            "cohere": "command-a-03-2025",
+            "sambanova": "Meta-Llama-3.3-70B-Instruct",
         }
         planner_defaults = {
             "gemini": "gemini-2.5-flash",
@@ -203,6 +211,10 @@ class Brain:
             "deepseek": "deepseek-v4-pro",
             "openrouter": "openrouter/auto",
             "groq": "openai/gpt-oss-120b",
+            "mistral": "mistral-small-latest",
+            "nvidia": "meta/llama-3.1-70b-instruct",
+            "cohere": "command-a-03-2025",
+            "sambanova": "Meta-Llama-3.3-70B-Instruct",
         }
         for ident, label, key_name, base, default_model in configs:
             api_key = os.getenv(key_name, "").strip()
