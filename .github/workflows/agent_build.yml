@@ -3,27 +3,28 @@ name: Agent Build
 on:
   workflow_dispatch:
     inputs:
+      target:
+        description: Exact build target selected in AutoMind Studio
+        required: true
+        type: choice
+        options:
+          - apk
+          - web
       build_command:
-        description: "Build/test command (empty = auto-detect)"
+        description: Optional extra verification command
         required: false
         default: ""
       enable_search:
-        description: "Use Google Search on stubborn errors (Gemini required)"
+        description: Use Google Search on stubborn errors (Gemini required)
         type: boolean
         default: false
-  push:
-    paths:
-      - master_prompt.txt
 
 concurrency:
-  group: agent-${{ github.ref }}
+  group: agent-${{ github.ref }}-${{ inputs.target }}
   cancel-in-progress: false
 
 permissions:
   contents: read
-
-env:
-  GODOT_VERSION: "4.8-stable"
 
 jobs:
   build:
@@ -45,32 +46,53 @@ jobs:
       - name: Install dependencies
         run: python -m pip install --upgrade pip && pip install -r requirements.txt
 
-      - name: Install Godot (only for Godot projects)
+      - name: Install Godot only for Godot projects
+        if: inputs.target == 'apk'
         run: |
-          if find . -name project.godot | grep -q . || grep -v '^#' master_prompt.txt | grep -qi godot; then
-            name="Godot_v${GODOT_VERSION}_linux.x86_64"
-            curl -fsSL -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/${name}.zip"
-            unzip -q /tmp/godot.zip -d /tmp/godot
-            sudo install "/tmp/godot/${name}" /usr/local/bin/godot
-            godot --version
+          if grep -qi godot master_prompt.txt; then
+            echo "Godot is not a supported APK target in this workflow. Request a native Android Gradle project."
+            exit 1
           fi
 
-      - name: Install Chromium for web app testing
-        run: |
-          if ! find . -name project.godot | grep -q .; then
-            python -m playwright install --with-deps chromium
-          fi
+      - name: Install Android toolchain for native APK verification
+        if: inputs.target == 'apk'
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
 
-      - name: Run multi-provider agent
+      - name: Install Gradle for native APK verification
+        if: inputs.target == 'apk'
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Accept Android SDK licences
+        if: inputs.target == 'apk'
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+
+      - name: Install Android SDK platforms and build tools
+        if: inputs.target == 'apk'
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            "platform-tools" "platforms;android-35" "platforms;android-36" \
+            "build-tools;35.0.0" "build-tools;36.0.0" >/dev/null
+
+      - name: Install Chromium for web verification
+        if: inputs.target == 'web'
+        run: python -m playwright install --with-deps chromium
+
+      - name: Run strict-target multi-provider agent
         id: agent
         env:
-          # Add any combination of these repository secrets. No single vendor is required.
+          TARGET: ${{ inputs.target }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_MODEL: ${{ vars.CLOUDFLARE_MODEL }}
           CUSTOM_AI_API_KEY: ${{ secrets.CUSTOM_AI_API_KEY }}
           CUSTOM_AI_BASE_URL: ${{ vars.CUSTOM_AI_BASE_URL }}
           CUSTOM_AI_MODEL: ${{ vars.CUSTOM_AI_MODEL }}
@@ -123,6 +145,12 @@ jobs:
           ENABLE_SEARCH: ${{ inputs.enable_search }}
         run: python -u agent_runner.py
 
+      - name: Require successful target build
+        if: steps.agent.outputs.status != 'success'
+        run: |
+          echo "Agent status was ${{ steps.agent.outputs.status }}; downstream deployment/build will not run."
+          exit 1
+
       - name: Create patch
         run: |
           mkdir -p agent_out
@@ -136,35 +164,32 @@ jobs:
           path: agent_out/changes.patch
           if-no-files-found: error
 
-      - name: Upload APK (if one was built)
-        uses: actions/upload-artifact@v7
-        with:
-          name: apk
-          path: "**/build/outputs/apk/**/*.apk"
-          if-no-files-found: ignore
-
   publish:
     needs: build
+    if: needs.build.outputs.status == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: write
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: true
 
       - uses: actions/download-artifact@v8
         with:
           name: agent-patch
           path: ${{ runner.temp }}/agent
 
-      - name: Commit and push
+      - name: Commit generated project changes
         env:
           STATUS: ${{ needs.build.outputs.status }}
           BRANCH: ${{ github.ref_name }}
         run: |
+          set -euo pipefail
           patch="$RUNNER_TEMP/agent/changes.patch"
-          [ -s "$patch" ] || { echo "Nothing to commit"; exit 0; }
+          [ -s "$patch" ] || { echo "No generated files to commit"; exit 1; }
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git apply --index --binary \
@@ -172,28 +197,27 @@ jobs:
             --exclude='requirements.txt' --exclude='master_prompt.txt' \
             --exclude='self_update.py' --exclude='selftest.py' --exclude='web_check.py' \
             --exclude='dashboard.html' --exclude='app_config.json' "$patch"
-          git diff --cached --quiet && { echo "Nothing to commit"; exit 0; }
-          git commit -m "agent: run ${GITHUB_RUN_NUMBER} (${STATUS}) [skip ci]"
-          if [ "$STATUS" = "success" ] || [[ "$BRANCH" == agent/* ]]; then
-            git pull --rebase origin "$BRANCH"
-            git push origin "HEAD:$BRANCH"
-          else
-            git push origin "HEAD:refs/heads/agent/wip-${GITHUB_RUN_ID}"
-            wip="$(git rev-parse HEAD)"
-            git checkout -q -B "$BRANCH" "origin/$BRANCH"
-            if git cat-file -e "$wip:lessons.json" 2>/dev/null; then
-              git checkout "$wip" -- lessons.json
-              if ! git diff --cached --quiet; then
-                git commit -m "agent: save lessons [skip ci]"
-                git push origin "HEAD:$BRANCH"
-              fi
-            fi
-            echo "Unfinished work pushed to agent/wip-${GITHUB_RUN_ID}" >> "$GITHUB_STEP_SUMMARY"
-          fi
+          git diff --cached --quiet && { echo "No generated changes to commit"; exit 1; }
+          git commit -m "agent: ${INPUT_TARGET:-${{ inputs.target }}} build ${GITHUB_RUN_NUMBER} [skip ci]"
+          git pull --rebase origin "$BRANCH"
+          git push origin "HEAD:$BRANCH"
 
-      - name: Report result
+      - name: Dispatch exactly one target workflow
         env:
-          STATUS: ${{ needs.build.outputs.status }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TARGET: ${{ inputs.target }}
+          BRANCH: ${{ github.ref_name }}
         run: |
-          echo "Agent status: $STATUS"
-          [ "$STATUS" = "success" ]
+          set -euo pipefail
+          if [ "$TARGET" = "apk" ]; then
+            workflow="build_apk.yml"
+          elif [ "$TARGET" = "web" ]; then
+            workflow="pages.yml"
+          else
+            echo "Invalid target: $TARGET" >&2
+            exit 1
+          fi
+          gh api --method POST "repos/${GH_REPO}/actions/workflows/${workflow}/dispatches" \
+            -f ref="$BRANCH"
+          echo "Dispatched only ${workflow} for target=${TARGET}" >> "$GITHUB_STEP_SUMMARY"

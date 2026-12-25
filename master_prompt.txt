@@ -1,0 +1,15 @@
+BUILD TARGET: WEB
+PROJECT TYPE: Static mobile-first web app
+PROJECT NAME: AutoMind App
+
+CURRENT PROJECT:
+- Vanilla HTML, CSS, and JavaScript.
+- Files are exactly index.html, style.css, and app.js at repository root.
+- Preserve the existing habit tracker features and localStorage data.
+- No external CDN or build step; responsive and offline-friendly.
+
+STRICT WEB RULES:
+- Modify only root index.html, style.css, and app.js.
+- Never create or modify Android/Gradle/Kotlin/Java files, dashboard.html, app_config.json, or workflow files.
+- Do not redirect index.html to dashboard.html.
+- Keep existing working features unless the user's request explicitly removes them.
