@@ -22,7 +22,7 @@ Add any AI provider keys you use under **Settings → Secrets and variables → 
 - `CLOUDFLARE_API_TOKEN` (Workers AI API token)
 - `CLOUDFLARE_ACCOUNT_ID` (Cloudflare account ID)
 
-For Cloudflare Workers AI, both Cloudflare secrets are required. The runner uses the OpenAI-compatible Workers AI endpoint from GitHub Actions, so browser CORS is not involved. Optional repository variable: `CLOUDFLARE_MODEL` (default `@cf/meta/llama-3.1-8b-instruct`).
+For Cloudflare Workers AI, both Cloudflare secrets are required. The runner uses the OpenAI-compatible Workers AI endpoint from GitHub Actions, so browser CORS is not involved. Optional repository variable: `CLOUDFLARE_MODEL` (default `@cf/meta/llama-3.1-8b-instruct-fast`).
 
 ## Build workflows
 

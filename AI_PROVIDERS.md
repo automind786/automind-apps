@@ -96,6 +96,6 @@ Do not commit the keystore or passwords. A signed AAB is generated only when the
 
 ## Cloudflare Workers AI (Repo agent only)
 
-Add both `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as GitHub Actions repository secrets in this `automind-apps` repository. The runner calls the OpenAI-compatible Cloudflare Workers AI endpoint from GitHub Actions, so browser CORS restrictions are bypassed. Optional repository variable: `CLOUDFLARE_MODEL`; default model is `@cf/meta/llama-3.1-8b-instruct`.
+Add both `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as GitHub Actions repository secrets in this `automind-apps` repository. The runner calls the OpenAI-compatible Cloudflare Workers AI endpoint from GitHub Actions, so browser CORS restrictions are bypassed. Optional repository variable: `CLOUDFLARE_MODEL`; default model is `@cf/meta/llama-3.1-8b-instruct-fast`.
 
 Dashboard browser-vault keys are not copied to GitHub Actions. Repo-agent providers must be configured as repository secrets.

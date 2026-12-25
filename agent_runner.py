@@ -177,7 +177,7 @@ class Brain:
         cf_token = os.getenv("CLOUDFLARE_API_TOKEN", "").strip()
         cf_account = os.getenv("CLOUDFLARE_ACCOUNT_ID", "").strip()
         if cf_token and cf_account:
-            cf_model = (os.getenv("CLOUDFLARE_MODEL") or "@cf/meta/llama-3.1-8b-instruct").strip()
+            cf_model = (os.getenv("CLOUDFLARE_MODEL") or "@cf/meta/llama-3.1-8b-instruct-fast").strip()
             cf_base = f"https://api.cloudflare.com/client/v4/accounts/{cf_account}/ai/v1"
             self.providers.append({
                 "id": "cloudflare", "label": "Cloudflare Workers AI",
