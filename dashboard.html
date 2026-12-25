@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>automind786/automind-apps — Developer Dashboard</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter & JetBrains Mono Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            gh: {
+              bg: '#0d1117',
+              canvas: '#161b22',
+              subtle: '#21262d',
+              border: '#30363d',
+              text: '#c9d1d9',
+              muted: '#8b949e',
+              green: '#238636',
+              greenHover: '#2ea043',
+              red: '#f85149',
+              blue: '#58a6ff',
+              yellow: '#d29922'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #0d1117;
+      color: #c9d1d9;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Hide scrollbar for horizontal tab bar on mobile */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Custom subtle border transitions */
+    .gh-card {
+      background-color: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+    }
+    .gh-btn {
+      background-color: #21262d;
+      border: 1px solid #30363d;
+      color: #c9d1d9;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .gh-btn:hover {
+      background-color: #30363d;
+      border-color: #8b949e;
+    }
+    .gh-btn-primary {
+      background-color: #238636;
+      border: 1px solid rgba(240,246,252,0.1);
+      color: #ffffff;
+      transition: background-color 0.15s ease;
+    }
+    .gh-btn-primary:hover {
+      background-color: #2ea043;
+    }
+    .tab-btn {
+      border-bottom: 2px solid transparent;
+      color: #8b949e;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+    .tab-btn:hover {
+      color: #c9d1d9;
+      background-color: rgba(177, 186, 196, 0.08);
+    }
+    .tab-btn.active {
+      color: #c9d1d9;
+      font-weight: 600;
+      border-bottom-color: #f78166;
+    }
+    /* Custom toggle switch */
+    .toggle-checkbox:checked {
+      right: 0;
+      border-color: #238636;
+    }
+    .toggle-checkbox:checked + .toggle-label {
+      background-color: #238636;
+    }
+    /* Toast notification animation */
+    @keyframes slideUp {
+      from { transform: translate(-50%, 16px); opacity: 0; }
+      to { transform: translate(-50%, 0); opacity: 1; }
+    }
+    .toast-enter {
+      animation: slideUp 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased">
+
+  <!-- GitHub-style Top Header -->
+  <header class="bg-gh-canvas border-b border-gh-border sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 pt-3">
+      <!-- Repo Title & Status Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-3">
+        <div class="flex items-center gap-2 min-w-0">
+          <!-- GitHub Repo Icon -->
+          <svg class="w-4 h-4 text-gh-muted shrink-0" fill="currentColor" viewBox="0 0 16 16">
+            <path d="M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.714 1.7.75.75 0 1 1-1.072 1.05A2.495 2.495 0 0 1 2 11.5Zm10.5-1h-8a1 1 0 0 0-1 1v6.708A2.486 2.486 0 0 1 4.5 9h8ZM5 12.25a.25.25 0 0 1 .25-.25h3.5a.25.25 0 0 1 .25.25v3.25a.25.25 0 0 1-.4.2l-1.45-1.087a.249.249 0 0 0-.3 0L5.4 15.7a.25.25 0 0 1-.4-.2Z"/>
+          </svg>
+          <a href="https://github.com/automind786/automind-apps" target="_blank" rel="noopener noreferrer" class="text-gh-blue hover:underline text-base sm:text-lg truncate">automind786</a>
+          <span class="text-gh-muted">/</span>
+          <a href="https://github.com/automind786/automind-apps" target="_blank" rel="noopener noreferrer" class="text-gh-blue hover:underline font-semibold text-base sm:text-lg truncate">automind-apps</a>
+          <span class="hidden sm:inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full border border-gh-border text-gh-muted font-mono">
+            main
+          </span>
+        </div>
+
+        <!-- Quick Header Action -->
+        <div class="flex items-center gap-2">
+          <a href="https://github.com/automind786/automind-apps/actions/workflows/agent_build.yml" target="_blank" rel="noopener noreferrer" class="gh-btn-primary px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium inline-flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 16 16">
+              <path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm4.879-2.773 4.264 2.559a.25.25 0 0 1 0 .428l-4.264 2.559A.25.25 0 0 1 6 10.559V5.442a.25.25 0 0 1 .379-.215Z"/>
+            </svg>
+            Run Build
+          </a>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center gap-1 overflow-x-auto no-scrollbar -mb-px" aria-label="Tabs">
+        <button onclick="switchTab('overview')" id="tab-overview" class="tab-btn active px-3 py-2 text-sm whitespace-nowrap rounded-t-md inline-flex items-center gap-2">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 16 16">
+            <path d="M0 1.75A.75.75 0 0 1 .75 1h4.253c1.227 0 2.317.59 3 1.501A3.743 3.743 0 0 1 11.006 1h4.245a.75.75 0 0 1 .75.75v10.5a.75.75 0 0 1-.75.75h-4.507a2.25 2.25 0 0 0-1.591.659l-.622.621a.75.75 0 0 1-1.06 0l-.622-.621A2.25 2.25 0 0 0 5.258 13H.75a.75.75 0 0 1-.75-.75Zm7.251 10.324.004-5.073-.002-2.253A2.25 2.25 0 0 0 5.003 2.5H1.5v9h3.757a3.75 3.75 0 0 1 1.994.574ZM8.755 4.75l-.004 7.322a3.752 3.752 0 0 1 1.992-.572H14.5v-9h-3.495a2.25 2.25 0 0 0-2.25 2.25Z"/>
+          </svg>
+          Overview
+        </button>
+
+        <button onclick="switchTab('providers')" id="tab-providers" class="tab-btn px-3 py-2 text-sm whitespace-nowrap rounded-t-md inline-flex items-center gap-2">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 16 16">
+            <path d="M6.5.75a.75.75 0 0 0-1.5 0V2H3.75A1.75 1.75 0 0 0 2 3.75V5H.75a.75.75 0 0 0 0 1.5H2v3H.75a.75.75 0 0 0 0 1.5H2v1.25c0 .966.784 1.75 1.75 1.75H5v1.25a.75.75 0 0 0 1.5 0V14h3v1.25a.75.75 0 0 0 1.5 0V14h1.25A1.75 1.75 0 0 0 14 12.25V11h1.25a.75.75 0 0 0 0-1.5H14v-3h1.25a.75.75 0 0 0 0-1.5H14V3.75A1.75 1.75 0 0 0 12.25 2H11V.75a.75.75 0 0 0-1.5 0V2h-3Zm5.75 2.75a.25.25 0 0 1 .25.25v8.5a.25.25 0 0 1-.25.25h-8.5a.25.25 0 0 1-.25-.25v-8.5a.25.25 0 0 1 .25-.25ZM5 5.75A.75.75 0 0 1 5.75 5h4.5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-.75.75h-4.5a.75.75 0 0 1-.75-.75Z"/>
+          </svg>
+          API Providers
+          <span id="provider-count-badge" class="px-1.5 py-0.5 text-xs rounded-full bg-gh-subtle text-gh-text font-mono">6</span>
+        </button>
+
+        <button onclick="switchTab('workflows')" id="tab-workflows" class="tab-btn px-3 py-2 text-sm whitespace-nowrap rounded-t-md inline-flex items-center gap-2">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 16 16">
+            <path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm4.879-2.773 4.264 2.559a.25.25 0 0 1 0 .428l-4.264 2.559A.25.25 0 0 1 6 10.559V5.442a.25.25 0 0 1 .379-.215Z"/>
+          </svg>
+          Workflows & Logs
+        </button>
+
+        <button onclick="switchTab('termux')" id="tab-termux" class="tab-btn px-3 py-2 text-sm whitespace-nowrap rounded-t-md inline-flex items-center gap-2">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 16 16">
+            <path d="M0 2.75C0 1.784.784 1 1.75 1h12.5c.966 0 1.75.784 1.75 1.75v10.5A1.75 1.75 0 0 1 14.25 15H1.75A1.75 1.75 0 0 1 0 13.25Zm1.75-.25a.25.25 0 0 0-.25.25v10.5c0 .138.112.25.25.25h12.5a.25.25 0 0 0 .25-.25V2.75a.25.25 0 0 0-.25-.25ZM7.25 8a.749.749 0 0 1-.22.53l-2.25 2.25a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734L5.44 8 3.72 6.28a.749.749 0 0 1 .326-1.275.749.749 0 0 1 .734.215l2.25 2.25c.141.14.22.331.22.53Zm1.5 1.5h3a.75.75 0 0 1 0 1.5h-3a.75.75 0 0 1 0-1.5Z"/>
+          </svg>
+          Termux Commands
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+
+    <!-- ==================== OVERVIEW TAB ==================== -->
+    <section id="view-overview" class="space-y-6">
+      <!-- Compact Summary Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="gh-card p-4">
+          <div class="text-xs text-gh-muted font-medium uppercase tracking-wide">Active AI Providers</div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="summary-active-count" class="text-2xl font-bold text-gh-text font-mono">6</span>
+            <span class="text-xs text-green-400 font-medium">configured</span>
+          </div>
+          <div class="mt-1 text-xs text-gh-muted truncate">Multi-provider fallback</div>
+        </div>
+
+        <div class="gh-card p-4">
+          <div class="text-xs text-gh-muted font-medium uppercase tracking-wide">Build Target</div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-2xl font-bold text-gh-text font-mono">apk</span>
+            <span class="text-xs text-gh-blue font-medium">Android</span>
+          </div>
+          <div class="mt-1 text-xs text-gh-muted truncate">Gradle build verification</div>
+        </div>
+
+        <div class="gh-card p-4">
+          <div class="text-xs text-gh-muted font-medium uppercase tracking-wide">Workflow File</div>
+          <div class="mt-2 text-base sm:text-lg font-semibold text-gh-text font-mono truncate">agent_build.yml</div>
+          <div class="mt-1 text-xs text-gh-muted truncate">.github/workflows/</div>
+        </div>
+
+        <div class="gh-card p-4">
+          <div class="text-xs text-gh-muted font-medium uppercase tracking-wide">Repository</div>
+          <div class="mt-2 text-sm sm:text-base font-semibold text-gh-blue font-mono truncate">automind-apps</div>
+          <div class="mt-1 text-xs text-gh-muted truncate">branch: main</div>
+        </div>
+      </div>
+
+      <!-- Quick Actions & Build Checklist -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- Quick Actions -->
+        <div class="gh-card p-4 lg:col-span-1 space-y-3">
+          <h2 class="text-sm font-semibold text-gh-text flex items-center gap-2 border-b border-gh-border pb-2">
+            <svg class="w-4 h-4 text-gh-blue" fill="currentColor" viewBox="0 0 16 16">
+              <path d="M9.504.43a1.516 1.516 0 0 1 2.437 1.713L10.415 5.5h2.123c1.57 0 2.346 1.909 1.22 3.004l-7.34 7.142a1.249 1.249 0 0 1-.871.354h-.302a1.25 1.25 0 0 1-1.157-1.723L5.633 10.5H3.462c-1.57 0-2.346-1.909-1.22-3.004L9.503.429Zm1.047 1.074L3.286 8.571A.25.25 0 0 0 3.462 9H6.75a.75.75 0 0 1 .694 1.034l-1.713 4.188 6.982-6.793A.25.25 0 0 0 12.538 7H9.25a.75.75 0 0 1-.683-1.06l2.008-4.418.003-.006a.036.036 0 0 0-.004-.009l-.006-.006-.008-.001c-.003 0-.006.002-.009.004Z"/>
+            </svg>
+            Quick Actions
+          </h2>
+
+          <a href="https://github.com/automind786/automind-apps/actions/workflows/agent_build.yml" target="_blank" rel="noopener noreferrer" class="gh-btn-primary w-full py-2.5 px-3 rounded-md text-sm font-medium flex items-center justify-center gap-2">
+            Trigger Agent Build (apk)
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+          </a>
+
+          <button onclick="copyText('gh secret list -R automind786/automind-apps', 'Copied gh secret list command!')" class="gh-btn w-full py-2.5 px-3 rounded-md text-sm font-medium flex items-center justify-center gap-2">
+            <svg class="w-4 h-4 text-gh-muted" fill="currentColor" viewBox="0 0 16 16"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"/><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"/></svg>
+            Copy `gh secret list`
+          </button>
+
+          <button onclick="switchTab('providers')" class="gh-btn w-full py-2.5 px-3 rounded-md text-sm font-medium flex items-center justify-center gap-2">
+            Manage 6 API Providers
+          </button>
+        </div>
+
+        <!-- Live Build Checklist -->
+        <div class="gh-card p-4 lg:col-span-2">
+          <div class="flex items-center justify-between border-b border-gh-border pb-2 mb-3">
+            <h2 class="text-sm font-semibold text-gh-text flex items-center gap-2">
+              <svg class="w-4 h-4 text-green-400" fill="currentColor" viewBox="0 0 16 16">
+                <path d="M8 16A8 8 0 1 1 8 0a8 8 0 0 1 0 16Zm3.78-9.72a.751.751 0 0 0-.018-1.042.751.751 0 0 0-1.042-.018L6.75 9.19 5.28 7.72a.751.751 0 0 0-1.042.018.751.751 0 0 0-.018 1.042l2 2a.75.75 0 0 0 1.06 0Z"/>
+              </svg>
+              Live Build Checklist
+            </h2>
+            <span id="checklist-progress" class="text-xs font-mono text-gh-muted">3 / 4 done</span>
+          </div>
+
+          <div id="checklist-container" class="space-y-2.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Remove Clutter: Active vs Inactive Summary -->
+      <div class="gh-card overflow-hidden">
+        <div class="bg-gh-subtle px-4 py-3 border-b border-gh-border flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold text-gh-text">Clean Setup: Active vs Removed Clutter</h2>
+          <span class="text-xs text-gh-muted">Sirf kaam ke providers rakhe gaye hain</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-gh-border">
+          <!-- Active Column -->
+          <div class="p-4">
+            <div class="flex items-center gap-2 mb-3">
+              <span class="w-2 h-2 rounded-full bg-green-500"></span>
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-green-400">Active & Configured (6)</h3>
+            </div>
+            <ul class="space-y-2 text-sm">
+              <li class="flex items-center justify-between bg-gh-bg px-3 py-2 rounded border border-gh-border">
+                <span class="font-medium text-gh-text">Gemini</span>
+                <span class="font-mono text-xs text-gh-muted">GEMINI_API_KEY</span>
+              </li>
+              <li class="flex items-center justify-between bg-gh-bg px-3 py-2 rounded border border-gh-border">
+                <span class="font-medium text-gh-text">Cloudflare Workers AI</span>
+                <span class="font-mono text-xs text-gh-muted">CLOUDFLARE_API_TOKEN</span>
+              </li>
+              <li class="flex items-center justify-between bg-gh-bg px-3 py-2 rounded border border-gh-border">
+                <span class="font-medium text-gh-text">Mistral</span>
+                <span class="font-mono text-xs text-gh-muted">MISTRAL_API_KEY</span>
+              </li>
+              <li class="flex items-center justify-between bg-gh-bg px-3 py-2 rounded border border-gh-border">
+                <span class="font-medium text-gh-text">NVIDIA NIM</span>
+                <span class="font-mono text-xs text-gh-muted">NVIDIA_API_KEY</span>
+              </li>
+              <li class="flex items-center justify-between bg-gh-bg px-3 py-2 rounded border border-gh-border">
+                <span class="font-medium text-gh-text">Cohere</span>
+                <span class="font-mono text-xs text-gh-muted">COHERE_API_KEY</span>
+              </li>
+              <li class="flex items-center justify-between bg-gh-bg px-3 py-2 rounded border border-gh-border">
+                <span class="font-medium text-gh-text">SambaNova</span>
+                <span class="font-mono text-xs text-gh-muted">SAMBANOVA_API_KEY</span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Inactive / Removed Column -->
+          <div class="p-4">
+            <div class="flex items-center gap-2 mb-3">
+              <span class="w-2 h-2 rounded-full bg-gh-muted"></span>
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-gh-muted">Hidden / No Keys Set (5)</h3>
+            </div>
+            <p class="text-xs text-gh-muted mb-3">Ye unused placeholders dashboard ke focus se hata diye gaye hain taaki clutter na rahe:</p>
+            <div class="flex flex-wrap gap-2">
+              <span class="px-2.5 py-1.5 text-xs font-mono rounded bg-gh-bg border border-gh-border text-gh-muted line-through">OpenAI</span>
+              <span class="px-2.5 py-1.5 text-xs font-mono rounded bg-gh-bg border border-gh-border text-gh-muted line-through">Anthropic</span>
+              <span class="px-2.5 py-1.5 text-xs font-mono rounded bg-gh-bg border border-gh-border text-gh-muted line-through">DeepSeek</span>
+              <span class="px-2.5 py-1.5 text-xs font-mono rounded bg-gh-bg border border-gh-border text-gh-muted line-through">OpenRouter</span>
+              <span class="px-2.5 py-1.5 text-xs font-mono rounded bg-gh-bg border border-gh-border text-gh-muted line-through">Groq</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== API PROVIDERS TAB ==================== -->
+    <section id="view-providers" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-lg font-semibold text-gh-text">Configured AI Providers</h1>
+          <p class="text-xs text-gh-muted">Model names browser mein auto-save (localStorage) hote hain. Real API keys yahan kabhi store nahi hoti.</p>
+        </div>
+        <button onclick="resetProviders()" class="gh-btn px-3 py-1.5 rounded-md text-xs font-medium">
+          Reset Defaults
+        </button>
+      </div>
+
+      <div id="providers-list" class="space-y-3">
+        <!-- Populated dynamically by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== WORKFLOWS & LOGS TAB ==================== -->
+    <section id="view-workflows" class="hidden space-y-5">
+      <!-- Latest Known Build Status Card -->
+      <div class="gh-card overflow-hidden">
+        <div class="bg-gh-subtle px-4 py-3 border-b border-gh-border flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-gh-red"></span>
+            <h2 class="text-sm font-semibold text-gh-text">Agent Build #16 — Latest Recorded Run</h2>
+          </div>
+          <span class="px-2 py-0.5 text-xs font-mono rounded-full bg-gh-red/10 text-gh-red border border-gh-red/30">failed (6m 52s)</span>
+        </div>
+        <div class="p-4 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+            <div class="bg-gh-bg p-3 rounded border border-gh-border">
+              <div class="text-xs text-gh-muted uppercase font-semibold mb-1">Root Causes Found</div>
+              <ul class="list-disc list-inside text-xs text-gh-text space-y-1">
+                <li>Gradle verification failed (<code class="font-mono text-gh-red">BUILD FAILED</code>)</li>
+                <li>Gemini model name invalid/missing for planner &amp; fast roles</li>
+                <li>Cloudflare fallback returned non-JSON summary</li>
+              </ul>
+            </div>
+            <div class="bg-gh-bg p-3 rounded border border-gh-border">
+              <div class="text-xs text-gh-muted uppercase font-semibold mb-1">Fixes Applied</div>
+              <ul class="list-disc list-inside text-xs text-gh-text space-y-1">
+                <li>Gemini model updated to <code class="font-mono text-green-400">gemini-2.5-flash</code></li>
+                <li>Fallback set to <code class="font-mono text-green-400">gemini-2.5-flash-lite</code></li>
+                <li>4 extra backups ready (Mistral, NVIDIA, Cohere, SambaNova)</li>
+              </ul>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <a href="https://github.com/automind786/automind-apps/actions/workflows/agent_build.yml" target="_blank" rel="noopener noreferrer" class="gh-btn-primary px-3.5 py-2 rounded-md text-xs font-medium inline-flex items-center gap-1.5">
+              Open agent_build.yml on GitHub
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Log Search Helper -->
+      <div class="gh-card p-4 space-y-3">
+        <div class="border-b border-gh-border pb-2">
+          <h2 class="text-sm font-semibold text-gh-text">Quick Log Search Helper</h2>
+          <p class="text-xs text-gh-muted">GitHub Actions ke <strong>Search logs</strong> box mein seedha paste karke error pakadne ke liye tap karein:</p>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <button onclick="copyText('FAILED', 'Copied log filter: FAILED')" class="gh-btn p-3 rounded-md text-left hover:border-gh-red">
+            <div class="font-mono text-sm font-semibold text-gh-red">FAILED</div>
+            <div class="text-[11px] text-gh-muted mt-0.5">Find Gradle / step failures</div>
+          </button>
+          <button onclick="copyText('What went wrong', 'Copied log filter: What went wrong')" class="gh-btn p-3 rounded-md text-left hover:border-gh-yellow">
+            <div class="font-mono text-sm font-semibold text-gh-yellow">What went wrong</div>
+            <div class="text-[11px] text-gh-muted mt-0.5">Exact Gradle error reason</div>
+          </button>
+          <button onclick="copyText('ERROR:', 'Copied log filter: ERROR:')" class="gh-btn p-3 rounded-md text-left hover:border-gh-red">
+            <div class="font-mono text-sm font-semibold text-gh-red">ERROR:</div>
+            <div class="text-[11px] text-gh-muted mt-0.5">Python / config errors</div>
+          </button>
+          <button onclick="copyText('unavailable', 'Copied log filter: unavailable')" class="gh-btn p-3 rounded-md text-left hover:border-gh-blue">
+            <div class="font-mono text-sm font-semibold text-gh-blue">unavailable</div>
+            <div class="text-[11px] text-gh-muted mt-0.5">API provider fallback logs</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Build Run Tracker (localStorage) -->
+      <div class="gh-card p-4 space-y-3">
+        <div class="flex items-center justify-between border-b border-gh-border pb-2">
+          <h2 class="text-sm font-semibold text-gh-text">Local Build Run Note Log</h2>
+          <button onclick="clearBuildNotes()" class="text-xs text-gh-muted hover:text-gh-red">Clear</button>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="build-note-input" type="text" placeholder="e.g. Build #17 passed after fixing Gemini model" class="flex-1 bg-gh-bg border border-gh-border rounded-md px-3 py-2 text-sm text-gh-text placeholder-gh-muted focus:outline-none focus:border-gh-blue" />
+          <select id="build-note-status" class="bg-gh-bg border border-gh-border rounded-md px-3 py-2 text-sm text-gh-text focus:outline-none focus:border-gh-blue">
+            <option value="pass">Passed</option>
+            <option value="fail">Failed</option>
+            <option value="running">Running</option>
+          </select>
+          <button onclick="addBuildNote()" class="gh-btn-primary px-4 py-2 rounded-md text-sm font-medium whitespace-nowrap">Add Note</button>
+        </div>
+        <div id="build-notes-list" class="space-y-2 pt-1">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TERMUX COMMANDS TAB ==================== -->
+    <section id="view-termux" class="hidden space-y-4">
+      <div>
+        <h1 class="text-lg font-semibold text-gh-text">Termux Commands</h1>
+        <p class="text-xs text-gh-muted">One-click copy commands tailored for <code class="font-mono text-gh-text">automind786/automind-apps</code>.</p>
+      </div>
+
+      <div id="termux-commands-list" class="space-y-3">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Minimal Footer -->
+  <footer class="border-t border-gh-border bg-gh-canvas py-4 px-4 mt-auto">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs text-gh-muted">
+      <span>Repository: <span class="font-mono text-gh-text">automind786/automind-apps</span></span>
+      <span>No real API keys stored • Safe local dashboard</span>
+    </div>
+  </footer>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 hidden z-50 bg-gh-subtle border border-gh-border text-gh-text px-4 py-2 rounded-full shadow-xl text-xs font-medium flex items-center gap-2">
+    <svg class="w-4 h-4 text-green-400" fill="currentColor" viewBox="0 0 16 16"><path d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"/></svg>
+    <span id="toast-message">Copied!</span>
+  </div>
+
+  <script>
+    // ==================== DEFAULT DATA ====================
+    const DEFAULT_PROVIDERS = [
+      {
+        id: 'gemini',
+        name: 'Gemini',
+        secret: 'GEMINI_API_KEY',
+        model: 'gemini-2.5-flash',
+        fallbackModel: 'gemini-2.5-flash-lite',
+        status: 'Fixed & Active',
+        statusColor: 'green',
+        enabled: true
+      },
+      {
+        id: 'cloudflare',
+        name: 'Cloudflare Workers AI',
+        secret: 'CLOUDFLARE_API_TOKEN',
+        extraSecret: 'CLOUDFLARE_ACCOUNT_ID',
+        model: '@cf/meta/llama-3.1-8b-instruct-fast',
+        fallbackModel: '',
+        status: 'Active',
+        statusColor: 'green',
+        enabled: true
+      },
+      {
+        id: 'mistral',
+        name: 'Mistral',
+        secret: 'MISTRAL_API_KEY',
+        model: 'mistral-small-latest',
+        fallbackModel: '',
+        status: 'Backup Ready',
+        statusColor: 'blue',
+        enabled: true
+      },
+      {
+        id: 'nvidia',
+        name: 'NVIDIA NIM',
+        secret: 'NVIDIA_API_KEY',
+        model: 'meta/llama-3.1-70b-instruct',
+        fallbackModel: '',
+        status: 'Backup Ready',
+        statusColor: 'blue',
+        enabled: true
+      },
+      {
+        id: 'cohere',
+        name: 'Cohere',
+        secret: 'COHERE_API_KEY',
+        model: 'command-a-03-2025',
+        fallbackModel: '',
+        status: 'Backup Ready',
+        statusColor: 'blue',
+        enabled: true
+      },
+      {
+        id: 'sambanova',
+        name: 'SambaNova',
+        secret: 'SAMBANOVA_API_KEY',
+        model: 'Meta-Llama-3.3-70B-Instruct',
+        fallbackModel: '',
+        status: 'Backup Ready',
+        statusColor: 'blue',
+        enabled: true
+      }
+    ];
+
+    const DEFAULT_CHECKLIST = [
+      { id: 'c1', label: '1. Secrets Configured (6 providers saved via gh CLI)', done: true },
+      { id: 'c2', label: '2. Gemini Models Verified (gemini-2.5-flash / lite)', done: true },
+      { id: 'c3', label: '3. Provider Fallback Added in agent_runner.py & workflow', done: true },
+      { id: 'c4', label: '4. Run APK Build (verify Gradle passes)', done: false }
+    ];
+
+    const TERMUX_COMMANDS = [
+      {
+        title: 'Check all GitHub Secrets',
+        desc: 'Verify saari API keys repository secrets mein saved hain.',
+        cmd: 'gh secret list -R automind786/automind-apps'
+      },
+      {
+        title: 'Verify providers in code & workflow',
+        desc: 'Check kaunse providers agent_runner.py aur agent_build.yml mein wired hain.',
+        cmd: 'grep -nE "MISTRAL|NVIDIA|COHERE|SAMBANOVA|CLOUDFLARE|GEMINI" agent_runner.py .github/workflows/agent_build.yml'
+      },
+      {
+        title: 'Pull latest & check git status',
+        desc: 'Local repo ko GitHub ke saath sync aur status verify karne ke liye.',
+        cmd: 'git pull && git status'
+      },
+      {
+        title: 'Quick commit & push template',
+        desc: 'Provider ya workflow updates push karne ke liye.',
+        cmd: 'git add agent_runner.py .github/workflows/agent_build.yml && git commit -m "Update providers" && git push'
+      }
+    ];
+
+    // ==================== STATE ====================
+    let providers = [];
+    let checklist = [];
+    let buildNotes = [];
+    let toastTimeout = null;
+
+    function loadState() {
+      try {
+        const savedProviders = localStorage.getItem('automind_providers');
+        providers = savedProviders ? JSON.parse(savedProviders) : structuredClone(DEFAULT_PROVIDERS);
+      } catch (e) {
+        providers = structuredClone(DEFAULT_PROVIDERS);
+      }
+      try {
+        const savedChecklist = localStorage.getItem('automind_checklist');
+        checklist = savedChecklist ? JSON.parse(savedChecklist) : structuredClone(DEFAULT_CHECKLIST);
+      } catch (e) {
+        checklist = structuredClone(DEFAULT_CHECKLIST);
+      }
+      try {
+        const savedNotes = localStorage.getItem('automind_build_notes');
+        buildNotes = savedNotes ? JSON.parse(savedNotes) : [
+          { text: 'Build #16 failed: Gradle verification + invalid Gemini model name.', status: 'fail', time: 'Latest known' }
+        ];
+      } catch (e) {
+        buildNotes = [];
+      }
+    }
+
+    function saveProviders() {
+      localStorage.setItem('automind_providers', JSON.stringify(providers));
+      updateActiveCount();
+    }
+
+    function saveChecklist() {
+      localStorage.setItem('automind_checklist', JSON.stringify(checklist));
+    }
+
+    function saveBuildNotes() {
+      localStorage.setItem('automind_build_notes', JSON.stringify(buildNotes));
+    }
+
+    // ==================== UI HELPERS ====================
+    function switchTab(tabName) {
+      const tabs = ['overview', 'providers', 'workflows', 'termux'];
+      tabs.forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tabName);
+        document.getElementById(`tab-${t}`).classList.toggle('active', t === tabName);
+      });
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-message');
+      toastMsg.textContent = msg;
+      toast.classList.remove('hidden', 'toast-enter');
+      void toast.offsetWidth; // trigger reflow
+      toast.classList.add('toast-enter');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2200);
+    }
+
+    function copyText(text, message = 'Copied to clipboard!') {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.left = '-9999px';
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(message);
+      } catch (err) {
+        showToast('Copy failed — please copy manually.');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function updateActiveCount() {
+      const count = providers.filter(p => p.enabled).length;
+      document.getElementById('provider-count-badge').textContent = count;
+      document.getElementById('summary-active-count').textContent = count;
+    }
+
+    // ==================== RENDER CHECKLIST ====================
+    function renderChecklist() {
+      const container = document.getElementById('checklist-container');
+      const doneCount = checklist.filter(c => c.done).length;
+      document.getElementById('checklist-progress').textContent = `${doneCount} / ${checklist.length} done`;
+
+      container.innerHTML = checklist.map((item, idx) => `
+        <label class="flex items-start gap-3 p-2.5 rounded-md bg-gh-bg border border-gh-border hover:border-gh-muted/60 cursor-pointer transition-colors">
+          <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleChecklist(${idx})" class="mt-0.5 w-4 h-4 accent-green-600 rounded cursor-pointer" />
+          <span class="text-sm ${item.done ? 'text-gh-muted line-through' : 'text-gh-text'}">${item.label}</span>
+        </label>
+      `).join('');
+    }
+
+    function toggleChecklist(idx) {
+      checklist[idx].done = !checklist[idx].done;
+      saveChecklist();
+      renderChecklist();
+    }
+
+    // ==================== RENDER PROVIDERS ====================
+    function renderProviders() {
+      const container = document.getElementById('providers-list');
+      updateActiveCount();
+
+      container.innerHTML = providers.map((p, idx) => {
+        const badgeClass = p.statusColor === 'green'
+          ? 'bg-green-500/10 text-green-400 border-green-500/30'
+          : 'bg-gh-blue/10 text-gh-blue border-gh-blue/30';
+        const ghCmd = `gh secret set ${p.secret} -R automind786/automind-apps -b "PASTE_KEY_HERE"`;
+
+        return `
+          <div class="gh-card p-4 ${p.enabled ? '' : 'opacity-65'} transition-opacity">
+            <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
+              <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-xs font-mono text-gh-muted">#${idx + 1}</span>
+                  <h3 class="text-base font-semibold text-gh-text">${p.name}</h3>
+                  <span class="px-2 py-0.5 text-[11px] font-medium rounded-full border ${badgeClass}">${p.status}</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 text-xs font-mono text-gh-muted">
+                  <span class="px-1.5 py-0.5 rounded bg-gh-bg border border-gh-border">${p.secret}</span>
+                  ${p.extraSecret ? `<span class="px-1.5 py-0.5 rounded bg-gh-bg border border-gh-border">+ ${p.extraSecret}</span>` : ''}
+                </div>
+              </div>
+
+              <!-- Priority Toggle Switch -->
+              <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                <span class="text-xs text-gh-muted">${p.enabled ? 'Enabled' : 'Paused'}</span>
+                <input type="checkbox" ${p.enabled ? 'checked' : ''} onchange="toggleProvider(${idx})" class="sr-only peer" />
+                <div class="relative w-9 h-5 bg-gh-subtle border border-gh-border rounded-full peer peer-checked:bg-gh-green peer-checked:border-gh-green after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:after:translate-x-4"></div>
+              </label>
+            </div>
+
+            <!-- Model Name Editor -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+              <div>
+                <label class="block text-[11px] text-gh-muted uppercase font-medium mb-1">Primary Model</label>
+                <input type="text" value="${p.model}" onchange="updateProviderModel(${idx}, 'model', this.value)"
+                  class="w-full bg-gh-bg border border-gh-border rounded-md px-2.5 py-1.5 text-xs sm:text-sm font-mono text-gh-text focus:outline-none focus:border-gh-blue" />
+              </div>
+              ${p.id === 'gemini' ? `
+              <div>
+                <label class="block text-[11px] text-gh-muted uppercase font-medium mb-1">Fallback Model</label>
+                <input type="text" value="${p.fallbackModel}" onchange="updateProviderModel(${idx}, 'fallbackModel', this.value)"
+                  class="w-full bg-gh-bg border border-gh-border rounded-md px-2.5 py-1.5 text-xs sm:text-sm font-mono text-gh-text focus:outline-none focus:border-gh-blue" />
+              </div>` : ''}
+            </div>
+
+            <!-- Safe gh secret set command -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-gh-bg border border-gh-border rounded-md px-3 py-2">
+              <code class="text-[11px] sm:text-xs font-mono text-gh-muted truncate">${ghCmd}</code>
+              <button onclick='copyText(${JSON.stringify(ghCmd)}, "Copied ${p.secret} command!")' class="gh-btn px-2.5 py-1 rounded text-xs font-medium shrink-0 inline-flex items-center justify-center gap-1.5">
+                Copy gh cmd
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleProvider(idx) {
+      providers[idx].enabled = !providers[idx].enabled;
+      saveProviders();
+      renderProviders();
+    }
+
+    function updateProviderModel(idx, field, value) {
+      providers[idx][field] = value.trim();
+      saveProviders();
+      showToast(`${providers[idx].name} model saved!`);
+    }
+
+    function resetProviders() {
+      providers = structuredClone(DEFAULT_PROVIDERS);
+      saveProviders();
+      renderProviders();
+      showToast('Providers reset to defaults!');
+    }
+
+    // ==================== RENDER BUILD NOTES ====================
+    function renderBuildNotes() {
+      const container = document.getElementById('build-notes-list');
+      if (buildNotes.length === 0) {
+        container.innerHTML = `<div class="text-xs text-gh-muted py-2">No build notes yet. Add one above after running Agent Build.</div>`;
+        return;
+      }
+      container.innerHTML = buildNotes.map(n => {
+        const dotColor = n.status === 'pass' ? 'bg-green-500' : (n.status === 'fail' ? 'bg-gh-red' : 'bg-gh-yellow');
+        return `
+          <div class="flex items-start justify-between gap-3 bg-gh-bg border border-gh-border rounded-md px-3 py-2 text-xs">
+            <div class="flex items-start gap-2">
+              <span class="w-2 h-2 rounded-full ${dotColor} mt-1 shrink-0"></span>
+              <span class="text-gh-text">${n.text}</span>
+            </div>
+            <span class="text-gh-muted whitespace-nowrap">${n.time}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addBuildNote() {
+      const input = document.getElementById('build-note-input');
+      const status = document.getElementById('build-note-status').value;
+      const text = input.value.trim();
+      if (!text) return;
+      const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      buildNotes.unshift({ text, status, time: now });
+      input.value = '';
+      saveBuildNotes();
+      renderBuildNotes();
+      showToast('Build note added!');
+    }
+
+    function clearBuildNotes() {
+      buildNotes = [];
+      saveBuildNotes();
+      renderBuildNotes();
+    }
+
+    // ==================== RENDER TERMUX COMMANDS ====================
+    function renderTermuxCommands() {
+      const container = document.getElementById('termux-commands-list');
+      container.innerHTML = TERMUX_COMMANDS.map(item => `
+        <div class="gh-card p-4 space-y-2.5">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-semibold text-gh-text">${item.title}</h3>
+              <p class="text-xs text-gh-muted mt-0.5">${item.desc}</p>
+            </div>
+            <button onclick='copyText(${JSON.stringify(item.cmd)}, "Copied Termux command!")' class="gh-btn px-3 py-1.5 rounded-md text-xs font-medium shrink-0 inline-flex items-center gap-1.5">
+              Copy
+            </button>
+          </div>
+          <div class="bg-gh-bg border border-gh-border rounded-md px-3 py-2.5 overflow-x-auto">
+            <code class="text-xs font-mono text-gh-blue whitespace-nowrap">$ ${item.cmd}</code>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ==================== INIT ====================
+    document.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderChecklist();
+      renderProviders();
+      renderBuildNotes();
+      renderTermuxCommands();
+    });
+  </script>
+</body>
+</html>
