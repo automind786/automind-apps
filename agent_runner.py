@@ -39,8 +39,8 @@ LESSONS_FILE = ROOT / "lessons.json"
 MAX_LESSONS = 30
 EVENTS: list[str] = []  # mistakes seen in this run
 
-MODEL = os.getenv("GEMINI_MODEL") or "gemini-3.8-flash"
-FALLBACK_MODEL = os.getenv("GEMINI_FALLBACK_MODEL") or "gemini-3.5-flash-lite"
+MODEL = os.getenv("GEMINI_MODEL") or "gemini-2.5-flash"
+FALLBACK_MODEL = os.getenv("GEMINI_FALLBACK_MODEL") or "gemini-2.5-flash-lite"
 USE_SEARCH = (os.getenv("ENABLE_SEARCH") or "false").lower() == "true"
 MAX_RETRIES = 3
 MAX_TASKS = int(os.getenv("MAX_TASKS") or 25)
@@ -167,7 +167,7 @@ class Brain:
         self.providers = []
 
         configs = [
-            ("gemini", "Gemini", "GEMINI_API_KEY", "https://generativelanguage.googleapis.com/v1beta", "gemini-3.8-flash"),
+            ("gemini", "Gemini", "GEMINI_API_KEY", "https://generativelanguage.googleapis.com/v1beta", "gemini-2.5-flash"),
             ("openai", "OpenAI", "OPENAI_API_KEY", (os.getenv("OPENAI_BASE_URL") or "https://api.openai.com/v1"), "gpt-6.2-sol"),
             ("anthropic", "Anthropic", "ANTHROPIC_API_KEY", (os.getenv("ANTHROPIC_BASE_URL") or "https://api.anthropic.com/v1"), "claude-sonnet-5-6"),
             ("deepseek", "DeepSeek", "DEEPSEEK_API_KEY", (os.getenv("DEEPSEEK_BASE_URL") or "https://api.deepseek.com"), "deepseek-flash"),
@@ -189,7 +189,7 @@ class Brain:
             })
 
         review_defaults = {
-            "gemini": "gemini-3.8-flash",
+            "gemini": "gemini-2.5-flash",
             "openai": "gpt-6.3-astra",
             "anthropic": "claude-opus-5-6",
             "deepseek": "deepseek-v4-pro",
@@ -197,7 +197,7 @@ class Brain:
             "groq": "openai/gpt-oss-120b",
         }
         planner_defaults = {
-            "gemini": "gemini-3.8-flash",
+            "gemini": "gemini-2.5-flash",
             "openai": "gpt-6.2-sol",
             "anthropic": "claude-opus-5-6",
             "deepseek": "deepseek-v4-pro",
@@ -224,7 +224,7 @@ class Brain:
             }
             self.providers.append({"id": ident, "label": label, "key": api_key,
                                    "base": base.rstrip("/"), "models": models,
-                                   "fallback_model": os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash-lite").strip() if ident == "gemini" else ""})
+                                   "fallback_model": os.getenv("GEMINI_FALLBACK_MODEL", "gemini-2.5-flash-lite").strip() if ident == "gemini" else ""})
 
         # Optional OpenAI-compatible endpoint for local/self-hosted APIs.
         custom_key = os.getenv("CUSTOM_AI_API_KEY", "").strip()
