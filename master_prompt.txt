@@ -1,15 +1,37 @@
-BUILD TARGET: WEB
-PROJECT TYPE: Static mobile-first web app
+PROJECT TYPE: Static web app
 PROJECT NAME: AutoMind App
 
-CURRENT PROJECT:
-- Vanilla HTML, CSS, and JavaScript.
-- Files are exactly index.html, style.css, and app.js at repository root.
-- Preserve the existing habit tracker features and localStorage data.
-- No external CDN or build step; responsive and offline-friendly.
+EARLIER REQUESTS (keep these features):
+- none
 
-STRICT WEB RULES:
-- Modify only root index.html, style.css, and app.js.
-- Never create or modify Android/Gradle/Kotlin/Java files, dashboard.html, app_config.json, or workflow files.
-- Do not redirect index.html to dashboard.html.
-- Keep existing working features unless the user's request explicitly removes them.
+NEW REQUEST:
+Build a simple native Android app (APK) called "Quick Counter" using Kotlin and Gradle (compatible with GitHub Actions build_apk.yml).
+
+Features:
+- Clean single-screen Material UI showing a large counter number (starts at 0).
+- Three buttons: "+1" (increment), "-1" (decrement), and "Reset" (back to 0).
+- Keep the design minimal, fast, and dark-mode friendly.
+- No ads, no internet permission needed, no background music.
+
+Strict rules:
+- Generate ONLY the native Android project files (Gradle, AndroidManifest.xml, Kotlin MainActivity, layouts/resources) so it compiles to a working .apk via build_apk.yml.
+- Do NOT generate dashboard.html, standalone websites, or web-only files.
+
+SPEC:
+Build a simple native Android app (APK) called "Quick Counter" using Kotlin and Gradle (compatible with GitHub Actions build_apk.yml).
+
+Features:
+- Clean single-screen Material UI showing a large counter number (starts at 0).
+- Three buttons: "+1" (increment), "-1" (decrement), and "Reset" (back to 0).
+- Keep the design minimal, fast, and dark-mode friendly.
+- No ads, no internet permission needed, no background music.
+
+Strict rules:
+- Generate ONLY the native Android project files (Gradle, AndroidManifest.xml, Kotlin MainActivity, layouts/resources) so it compiles to a working .apk via build_apk.yml.
+- Do NOT generate dashboard.html, standalone websites, or web-only files.
+
+RULES:
+- index.html, style.css, app.js only, with relative paths. index.html is the app itself and must not redirect to dashboard.html.
+- Improve the existing app; do not remove working features.
+- Never create or change dashboard.html or app_config.json.
+- Build id: 1798209612737
