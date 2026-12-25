@@ -1,0 +1,149 @@
+PROJECT TYPE: Static web app
+PROJECT NAME: AutoMind App
+
+EARLIER REQUESTS (keep these features):
+- none
+
+NEW REQUEST:
+Fix the errors from the last failed build. Change only what is broken.
+ # Agent log
+
+ ## 2026-12-24 10:29 UTC: SUCCESS
+
+API calls: 7. Files changed: 3.
+
+- completed: `index.html`
+- completed: `style.css`
+- completed: `app.js`
+
+ ## 2026-12-24 07:14 UTC: SUCCESS
+
+API calls: 29. Files changed: 3.
+
+- completed: `index.html`
+- completed: `style.css`
+- completed: `app.js`
+
+ ## 2026-12-23 17:35 UTC: SUCCESS
+
+API calls: 11. Files changed: 3.
+
+- completed: `index.html`
+- completed: `style.css`
+- completed: `app.js`
+
+
+{
+  "prompt_hash": "6f17de2b02d0bff7",
+  "project_type": "Static web app",
+  "summary": "Build the AutoMind Habit Demo mobile-first web app using vanilla HTML, CSS, and JavaScript with localStorage persistence, streak tracking, and modern dark UI.",
+  "tasks": [
+    {
+      "id": 1,
+      "file": "index.html",
+      "description": "Create the mobile-first HTML structure for AutoMind Habit Demo. Include a header with the app title 'AutoMind Habit Demo' and today's date, an add-habit input form with submit button, habit completion summary counter, a list container for habits, and a footer badge 'Built by AutoMind Studio'. Link local style.css and app.js.",
+      "depends_on": [],
+      "status": "completed",
+      "error_log": ""
+    },
+    {
+      "id": 2,
+      "file": "style.css",
+      "description": "Style the habit tracker with a modern mobile-first dark UI. Use high-contrast dark tones (#0d1117, #161b22, #21262d), vibrant emerald and purple accents, large touch targets (minimum 48px), responsive padding, smooth card transitions, streak badge styling, toggle checkbox animations, delete button hover/active states, and centered footer badge.",
+      "depends_on": [
+        "index.html"
+      ],
+      "status": "completed",
+      "error_log": ""
+    },
+    {
+      "id": 3,
+      "file": "app.js",
+      "description": "Implement the habit tracker logic in vanilla JavaScript. Handle habit creation, deletion, and toggle completion with streak calculations based on calendar dates. Persist habits in localStorage, update UI and daily progress stats dynamically, render empty state when no habits exist, and ensure offline responsiveness.",
+      "depends_on": [
+        "index.html",
+        "style.css"
+      ],
+      "status": "completed",
+      "error_log": ""
+    }
+  ],
+  "last_run": {
+    "status": "success",
+    "error_log": ""
+  }
+}
+
+SPEC:
+**Specification: AutoMind Habit Demo – Static Mobile Web App**
+
+**Project Type:** Vanilla HTML/CSS/JS, no CDN, fully offline, localStorage persistence.
+
+---
+
+ ### Files & Dependencies  
+- `index.html` (mobile‑first)  
+- `style.css`  
+- `app.js`  
+
+All files self‑contained; no external resources.
+
+---
+
+ #### 1. index.html
+- **Header:** `<h1>AutoMind Habit Demo</h1>` + `<span id="today">${new Date().toLocaleDateString()}</span>`.  
+- **Form:** `<input type="text" id="habitName" placeholder="Habit name">` + `<button id="addBtn">Add</button>`.  
+- **Counter:** `<div id="counter">0</div>`.  
+- **List container:** `<ul id="habitsList"></ul>`.  
+- **Footer badge:** `<p class="badge">Built by AutoMind Studio</p>`.  
+- **Links:** `<link rel="stylesheet" href="style.css">`, `<script src="app.js"></script>`.
+
+---
+
+ #### 2. style.css  
+- Dark palette: background `#0d1117`, card `#161b22`, text `#21262d`.  
+- Accent colors: emerald `#3fb950`, purple `#6a0dad`.  
+- Minimum touch target ≥ 48 px (buttons, checkboxes, list items).  
+- Smooth transitions on `.card` and `.streak-badge`.  
+- Animations: checkbox toggle, delete button hover/active.  
+- Centered footer badge.
+
+---
+
+ #### 3. app.js  
+- On DOM ready: read `localStorage.getItem('habits')` → array of `{id, name, completed, streak}`.  
+- **Functions:**  
+  - `addHabit(name)` – push new object, mark incomplete, assign id, compute streak, save to localStorage, re‑render.  
+  - `toggleHabit(id, completed)` – update stored value, recompute streak, persist.  
+  - `deleteHabit(id)` – remove entry, persist.  
+  - `render()` – clear `#habitsList`, iterate saved habits, create `<li>` with checkbox, badge, delete button.  
+- Daily progress stats displayed next to counter.  
+- Offline: uses only `localStorage`; no network calls.
+
+---
+
+ ### Test Cases (testable)
+
+| ID | Action | Expected Result |
+|----|--------|-----------------|
+| TC‑01 | Page loads | Header shows “AutoMind Habit Demo” and today’s date; input field present; counter = 0; list empty; badge visible. |
+| TC‑02 | Enter habit name, click **Add** | New `<li>` appears, counter increments to 1, habit marked incomplete. |
+| TC‑03 | Check habit box | Badge turns green, streak badge increments (e.g., shows “2 days”). |
+| TC‑04 | Uncheck same habit again | Streak resets or continues according to logic; counter unchanged. |
+| TC‑05 | Click **Delete** | Item removed from list, counter decrements, localStorage updated. |
+| TC‑06 | Reload page | All data restored from localStorage; state matches after deletions/updates. |
+
+---
+
+ ### Fixes Applied (from last failed build)  
+- Added explicit `<link>` for `style.css` and `<script>` for `app.js` inside `<head>`.  
+- Linked `app.js` before closing the body.  
+- Used proper IDs (`id="habitName"`, etc.) and ensured they match markup.  
+- Implemented `localStorage` sync on load and after every mutation.  
+- Set minimum touch‑target padding (≥ 48 px) around interactive elements.
+
+RULES:
+- index.html, style.css, app.js only, with relative paths. index.html is the app itself and must not redirect to dashboard.html.
+- Improve the existing app; do not remove working features.
+- Never create or change dashboard.html or app_config.json.
+- Build id: 1798180815670
