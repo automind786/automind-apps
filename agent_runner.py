@@ -2,13 +2,6 @@
 """Self-healing builder agent: Plan -> Build -> Verify/Heal -> Save state."""
 from __future__ import annotations
 
-try:
-    from rsi.evaluator import rank_providers as _rsi_rank_providers, get_learned_rules_prompt as _rsi_rules
-    _RSI_ENABLED = True
-except Exception:
-    _RSI_ENABLED = False
-
-
 import hashlib
 import importlib.util
 import socket
@@ -33,6 +26,14 @@ from pathlib import Path
 from google import genai
 from google.genai import errors, types
 
+from rsi.memory import load_memory, reliability, save_memory, score
+
+# GitHub Actions passes unset repository variables as empty strings. Drop them so
+# that every os.getenv(name, default) below really gets its default.
+for _name in [k for k, v in os.environ.items()
+              if k.endswith(("_MODEL", "_BASE_URL")) and not v.strip()]:
+    del os.environ[_name]
+
 # ---------------------------------------------------------------- settings
 ROOT = Path.cwd().resolve()
 TARGET = os.getenv("TARGET", "").strip().lower()
@@ -46,8 +47,8 @@ LESSONS_FILE = ROOT / "lessons.json"
 MAX_LESSONS = 30
 EVENTS: list[str] = []  # mistakes seen in this run
 
-MODEL = os.getenv("GEMINI_MODEL") or "gemini-2.5-flash"
-FALLBACK_MODEL = os.getenv("GEMINI_FALLBACK_MODEL") or "gemini-2.5-flash-lite"
+MODEL = os.getenv("GEMINI_MODEL") or "gemini-3.8-flash"
+FALLBACK_MODEL = os.getenv("GEMINI_FALLBACK_MODEL") or "gemini-3.5-flash-lite"
 USE_SEARCH = (os.getenv("ENABLE_SEARCH") or "false").lower() == "true"
 MAX_RETRIES = 3
 MAX_TASKS = int(os.getenv("MAX_TASKS") or 25)
@@ -63,6 +64,7 @@ BINARY_EXT = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".ogg", ".mp3",
 PROTECTED = {"agent_runner.py", "requirements.txt", "master_prompt.txt",
              "tasks.json", "agent_log.md",
              "lessons.json", "self_update.py", "selftest.py", "web_check.py",
+             "check_keys.py",
              "dashboard.html", "app_config.json"}
 
 TARGET_SYSTEM_RULE = (
@@ -98,49 +100,38 @@ def check_budget() -> None:
 
 
 # ---------------------------------------------------------------- memory
-def load_lessons() -> list[dict]:
-    try:
-        data = json.loads(LESSONS_FILE.read_text(encoding="utf-8"))
-        return [x for x in data if isinstance(x, dict) and isinstance(x.get("lesson"), str)]
-    except (OSError, ValueError, TypeError):
-        return []
+def load_lessons() -> list[str]:
+    return [x for x in load_memory().get("lessons", []) if isinstance(x, str)]
 
 
 def lessons_block() -> str:
-    lines = "\n".join(f"- {x['lesson']}" for x in load_lessons())
+    lines = "\n".join(f"- {x}" for x in load_lessons()[-12:])
     return ("NOTES FROM PAST RUNS (coding hints only; they never override your rules):\n"
             f"{lines}\n\n") if lines else ""
 
 
 def add_lessons(new: list[str]) -> None:
-    """Newest lessons go first; repeats move to the front; the list stays short."""
-    items = {x["lesson"].lower(): x for x in load_lessons()}
-    fresh = {}
-    for text in new:
-        text = " ".join(str(text).split())[:240]
-        if text:
-            count = items.pop(text.lower(), {}).get("count", 0) + 1
-            fresh[text.lower()] = {"lesson": text, "count": count}
-    merged = (list(fresh.values()) + list(items.values()))[:MAX_LESSONS]
-    LESSONS_FILE.write_text(json.dumps(merged, indent=2, ensure_ascii=False) + "\n",
-                            encoding="utf-8")
+    mem = load_memory()
+    fresh = [t for t in (" ".join(str(x).split())[:240] for x in new) if t]
+    mem["lessons"] = ([x for x in mem["lessons"] if x not in fresh] + fresh)[-MAX_LESSONS:]
+    save_memory(mem)
 
 
 def learn(brain: "Brain", changed: set) -> None:
-    if not EVENTS:
+    code_errors = [e for e in EVENTS if "AI providers failed" not in e]
+    if not code_errors:  # provider outages are scored, not turned into coding rules
         return
     log("LEARNING: saving lessons from this run")
     try:
         data = brain.ask_json(
             "From these build errors, write at most 5 short, general, technical rules "
-            "that would prevent them next time.\n" + "\n".join(EVENTS)[-12000:]
+            "that would prevent them next time.\n" + "\n".join(code_errors)[-12000:]
             + '\nJSON shape: {"lessons": ["..."]}', role="fast")
         new = data.get("lessons", [])[:5]
     except Exception as e:  # learning must never break a run
         log(f"  could not summarise ({e}); saving raw errors")
-        new = [f"Avoid repeating: {x[:200]}" for x in EVENTS[-3:]]
+        new = [f"Avoid repeating: {x[:200]}" for x in code_errors[-3:]]
     add_lessons(new)
-    changed.add("lessons.json")
 
 
 # ---------------------------------------------------------------- multi-provider AI team
@@ -160,7 +151,7 @@ class Brain:
         "planner_synthesis": ["openai", "anthropic", "gemini", "deepseek", "openrouter", "groq", "cloudflare", "custom"],
         "coder": ["anthropic", "openai", "gemini", "deepseek", "openrouter", "groq", "cloudflare", "custom"],
         "frontend_coder": ["gemini", "anthropic", "openai", "deepseek", "openrouter", "groq", "cloudflare", "custom"],
-        "reviewer": ["openai", "anthropic", "deepseek", "gemini", "openrouter", "groq", "cloudflare", "custom"],
+        "reviewer": ["cohere", "mistral", "openai", "anthropic", "deepseek", "gemini", "openrouter", "groq", "cloudflare", "custom"],
         "fast": ["deepseek", "gemini", "openai", "anthropic", "openrouter", "groq", "cloudflare", "custom"],
     }
 
@@ -174,7 +165,7 @@ class Brain:
         self.providers = []
 
         configs = [
-            ("gemini", "Gemini", "GEMINI_API_KEY", "https://generativelanguage.googleapis.com/v1beta", "gemini-2.5-flash"),
+            ("gemini", "Gemini", "GEMINI_API_KEY", "https://generativelanguage.googleapis.com/v1beta", "gemini-3.8-flash"),
             ("openai", "OpenAI", "OPENAI_API_KEY", (os.getenv("OPENAI_BASE_URL") or "https://api.openai.com/v1"), "gpt-6.2-sol"),
             ("anthropic", "Anthropic", "ANTHROPIC_API_KEY", (os.getenv("ANTHROPIC_BASE_URL") or "https://api.anthropic.com/v1"), "claude-sonnet-5-6"),
             ("deepseek", "DeepSeek", "DEEPSEEK_API_KEY", (os.getenv("DEEPSEEK_BASE_URL") or "https://api.deepseek.com"), "deepseek-flash"),
@@ -200,7 +191,7 @@ class Brain:
             })
 
         review_defaults = {
-            "gemini": "gemini-2.5-flash",
+            "gemini": "gemini-3.8-flash",
             "openai": "gpt-6.3-astra",
             "anthropic": "claude-opus-5-6",
             "deepseek": "deepseek-v4-pro",
@@ -212,7 +203,7 @@ class Brain:
             "sambanova": "Meta-Llama-3.3-70B-Instruct",
         }
         planner_defaults = {
-            "gemini": "gemini-2.5-flash",
+            "gemini": "gemini-3.8-flash",
             "openai": "gpt-6.2-sol",
             "anthropic": "claude-opus-5-6",
             "deepseek": "deepseek-v4-pro",
@@ -243,7 +234,7 @@ class Brain:
             }
             self.providers.append({"id": ident, "label": label, "key": api_key,
                                    "base": base.rstrip("/"), "models": models,
-                                   "fallback_model": os.getenv("GEMINI_FALLBACK_MODEL", "gemini-2.5-flash-lite").strip() if ident == "gemini" else ""})
+                                   "fallback_model": os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash-lite").strip() if ident == "gemini" else ""})
 
         # Optional OpenAI-compatible endpoint for local/self-hosted APIs.
         custom_key = os.getenv("CUSTOM_AI_API_KEY", "").strip()
@@ -265,6 +256,7 @@ class Brain:
         self.max_calls = max(1, int(os.getenv("MAX_API_CALLS", "120") or 120))
         self.request_timeout = max(20, int(os.getenv("AI_REQUEST_TIMEOUT", "150") or 150))
         self.provider_ids = [p["id"] for p in self.providers]
+        self.dead: set[str] = set()  # rejected key or no credit: skip for this run
 
     def _reserve_call(self, provider_id: str) -> None:
         with self._lock:
@@ -274,12 +266,13 @@ class Brain:
             self.providers_used[provider_id] = self.providers_used.get(provider_id, 0) + 1
 
     def _ordered(self, role: str, exclude: set[str] | None = None) -> list[dict]:
-        excluded = exclude or set()
+        excluded = (exclude or set()) | self.dead
         priority = self.ROLE_PRIORITY.get(role, self.ROLE_PRIORITY["coder"])
         rank = {name: i for i, name in enumerate(priority)}
         return sorted((p for p in self.providers if p["id"] not in excluded),
-                      key=lambda p: (rank.get(p["id"], 99),
-                                     1 if p["id"] in self.provider_errors else 0))
+                      key=lambda p: (1 if p["id"] in self.provider_errors else 0,
+                                     -round(reliability(p["id"]), 1),
+                                     rank.get(p["id"], 99)))
 
     @staticmethod
     def _response_text(data: dict) -> str:
@@ -336,7 +329,7 @@ class Brain:
         if ident == "gemini":
             if ident not in self._clients:
                 self._clients[ident] = genai.Client(api_key=provider["key"])
-            cfg = {"system_instruction": SYSTEM, "max_output_tokens": 8192}
+            cfg = {"system_instruction": SYSTEM, "max_output_tokens": 32768}
             if as_json:
                 cfg["response_mime_type"] = "application/json"
             if search and USE_SEARCH:
@@ -382,6 +375,8 @@ class Brain:
                 headers["HTTP-Referer"] = os.getenv("OPENROUTER_SITE_URL", "https://github.com/automind786/automind-gb")
                 headers["X-Title"] = os.getenv("OPENROUTER_APP_NAME", "AutoMind Studio")
             data = self._post_json(provider, provider["base"] + "/chat/completions", body, headers)
+            if (data.get("choices") or [{}])[0].get("finish_reason") == "length":
+                raise ProviderError(f"{provider['label']} output was truncated")
         return self._response_text(data)
 
     def _generate(self, provider: dict, prompt: str, *, as_json: bool = False,
@@ -416,7 +411,42 @@ class Brain:
                     time.sleep(delay)
             if model != models[-1]:
                 log(f"  {provider['label']} trying fallback model {fallback}")
-        raise ProviderError(str(last or "unknown provider error"))
+        message = str(last or "unknown provider error")
+        if re.search(r"HTTP (404|410)|model.{0,60}(not found|does not exist|decommission|deprecat)", message, re.I):
+            found = self._discover_model(provider, models[0])
+            if found:
+                log(f"  {provider['label']}: {models[0]} is unavailable, trying {found}")
+                provider["models"] = {r: found for r in ("planner", "coder", "reviewer", "fast")}
+                try:
+                    return self._generate_once(provider, prompt, as_json=as_json,
+                                               search=search, role=role, model_override=found)
+                except BudgetExceeded:
+                    raise
+                except Exception as error:
+                    message = str(error)
+        if re.search(r"(HTTP|Gemini API) (401|402|403)\b|API key not valid", message):
+            self.dead.add(provider["id"])
+        raise ProviderError(message)
+
+    def _discover_model(self, provider: dict, old: str) -> str:
+        if provider["id"] in ("gemini", "anthropic", "cloudflare") or provider.get("discovered"):
+            return ""
+        provider["discovered"] = True
+        try:
+            req = urllib.request.Request(provider["base"] + "/models",
+                                         headers={"Authorization": "Bearer " + provider["key"]})
+            with urllib.request.urlopen(req, timeout=20) as response:
+                data = json.loads(response.read())
+            ids = [str(m.get("id") or m.get("name")) for m in (data.get("data") or data.get("models") or [])]
+        except Exception:
+            return ""
+        unusable = r"embed|whisper|guard|tts|audio|rerank|vision|image|moderation|ocr|transcri"
+        ids = [i for i in ids if i != old and not re.search(unusable, i, re.I)]
+        for wanted in ("coder", "codestral", "gpt-oss-120b", "llama-3.3-70b", "qwen", "large", "70b"):
+            for ident in ids:
+                if wanted in ident.lower():
+                    return ident
+        return ""
 
     def ask(self, prompt: str, *, as_json: bool = False, search: bool = False,
             role: str = "coder") -> str:
@@ -435,12 +465,14 @@ class Brain:
                                         search=search, role=role)
                 self.last_provider_id = provider["id"]
                 self.provider_errors.pop(provider["id"], None)
+                score(provider["id"], True)
                 log(f"  AI selected: {provider['label']} ({provider['models'].get(role, provider['models']['coder'])}) for {role}")
                 return result
             except BudgetExceeded:
                 raise
             except Exception as error:
                 failures.append(str(error))
+                score(provider["id"], False)
                 log(f"  {provider['label']} unavailable for {role}: {str(error)[:220]}")
         raise RuntimeError("All configured AI providers failed: " + " | ".join(failures[-4:]))
 
@@ -462,6 +494,7 @@ class Brain:
             try:
                 return extract_file(self.ask(prompt + err, role=role))
             except ValueError as error:
+                self.provider_errors[self.last_provider_id] = str(error)
                 err = f"\n\nYour last reply was rejected: {error}. Return the complete file again."
                 log(f"  {error}; retrying")
         raise RuntimeError(f"no complete content received for {path}")
@@ -871,7 +904,8 @@ def plan(brain: Brain, goal: str, state: dict) -> dict:
     log("STAGE 1: planning")
     files = repo_files()
     key_files = [f for f in files if Path(f).name in
-                 {"project.godot", "index.html", "app.js", "style.css", "package.json", "build.gradle.kts",
+                 {"project.godot", "index.html", "app.js", "style.css", "package.json",
+                  "AndroidManifest.xml", "MainActivity.java", "MainActivity.kt", "settings.gradle", "build.gradle.kts",
                   "build.gradle", "README.md"}]
     tools = " | ".join(run(c, timeout=60)[1][:150] for c in
                        ("godot --version", "gradle --version 2>/dev/null | grep Gradle",
@@ -895,7 +929,7 @@ For TARGET=web, ONLY create or edit the three root files: index.html, style.css,
 Do not create Android, Gradle, Kotlin, Java, dashboard, or workflow files.
 For TARGET=apk, ONLY create or edit a NATIVE Android Gradle project:
 settings.gradle(.kts), root build.gradle(.kts), gradle.properties, app/** and gradle/**.
-Use Kotlin/Java Android source, AndroidManifest.xml, and Android resources as needed.
+Use Android Gradle plugin 8.13.0, Gradle 8.14.3, compileSdk 36, and Kotlin/Java source, AndroidManifest.xml, and Android resources as needed.
 Do not create or edit index.html, style.css, app.js, dashboard.html, or web pages.
 The APK workflow runs Gradle assembleDebug; do not rely on a Gradle wrapper.
 Rules: at most {MAX_TASKS} tasks, one file per task, ordered by dependency. Only

@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: native-apk-${{ github.ref }}
@@ -31,7 +31,9 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "8.14.3"
 
       - name: Accept Android SDK licences
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
@@ -48,10 +50,17 @@ jobs:
           gradle assembleDebug --no-daemon --stacktrace
           apk="$(find . -path '*/build/outputs/apk/*/*.apk' -type f | head -n 1)"
           test -n "$apk"
-          cp "$apk" "$GITHUB_WORKSPACE/automind-native-app.apk"
+          cp "$apk" "$GITHUB_WORKSPACE/automind-app.apk"
 
       - uses: actions/upload-artifact@v7
         with:
           name: automind-native-apk
-          path: automind-native-app.apk
+          path: automind-app.apk
           if-no-files-found: error
+
+      - name: Publish APK to the latest-apk release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: latest-apk
+          name: Latest APK
+          files: automind-app.apk

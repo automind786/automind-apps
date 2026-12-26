@@ -55,7 +55,7 @@ def main() -> None:
         assert state["last_run"]["status"] == "success", state["last_run"]
         assert (work / "app.py").read_text() == "print('hi')\n", "healing failed"
         assert not Path(tmp, "escape.py").exists(), "path escape was allowed"
-        assert "Close every bracket." in (work / "lessons.json").read_text(), "no lesson"
+        assert "Close every bracket." in (work / ".automind/rsi_memory.json").read_text(), "no lesson"
         for bad in ("agent_runner.py", ".github/x.yml", "lessons.json", "../x"):
             try:
                 agent_runner.safe_path(bad)
@@ -91,7 +91,13 @@ def main() -> None:
         assert len(reviewed["reviewers"]) == 2, "independent reviewers did not run"
         assert reviewed["blockers"], "high-severity reviewer finding was lost"
         assert team.provider_ids == ["openai", "anthropic", "deepseek"]
+        (work / ".automind/rsi_memory.json").unlink(missing_ok=True)  # no history
+        team.provider_errors.clear()
         assert [p["id"] for p in team._ordered("coder")][:2] == ["anthropic", "openai"]
+        for _ in range(5):
+            agent_runner.score("openai", True)
+            agent_runner.score("anthropic", False)
+        assert team._ordered("coder")[0]["id"] == "openai", "reliability was ignored"
 
         # Verify default model routing and user overrides are honored per role.
         model_env = ["GEMINI_API_KEY", "OPENAI_API_KEY", "OPENAI_MODEL",
@@ -135,6 +141,13 @@ def main() -> None:
                     os.environ.pop(name, None)
                 else:
                     os.environ[name] = value
+        # Unset GitHub variables arrive as "" and must not erase default models.
+        import importlib
+        os.environ.update(GEMINI_MODEL="", GEMINI_CODER_MODEL="", MISTRAL_API_KEY="k", MISTRAL_MODEL="")
+        fresh = importlib.reload(agent_runner).Brain("fake")
+        assert all(all(p["models"].values()) for p in fresh.providers), "empty model name"
+        fresh.dead.add("gemini")
+        assert "gemini" not in [p["id"] for p in fresh._ordered("coder")], "dead key reused"
         os.chdir(SOURCE)
     print("SELFTEST PASSED")
 
