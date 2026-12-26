@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "lessons": [
+    "Always set a valid default Gemini model (gemini-2.5-flash).",
+    "[GRADLE_BUILD_FAIL] Inspect error log: BUILD FAILED in 3s | What went wrong: Could not resolve Gradle dependency."
+  ],
+  "provider_scores": {
+    "gemini": {
+      "ok": 0,
+      "fail": 1,
+      "last_seen": "2026-12-26T03:49:16Z"
+    },
+    "local-fallback": {
+      "ok": 1,
+      "fail": 0,
+      "last_seen": "2026-12-26T03:50:40Z"
+    }
+  },
+  "history": [
+    {
+      "time": "2026-12-26T03:49:16Z",
+      "provider": "gemini",
+      "success": false,
+      "error_type": "API_MODEL_ERROR",
+      "snippet": "Gemini unavailable for planner: model is required."
+    },
+    {
+      "time": "2026-12-26T03:50:40Z",
+      "provider": "local-fallback",
+      "success": true,
+      "error_type": "GRADLE_BUILD_FAIL",
+      "snippet": "BUILD FAILED in 3s | What went wrong: Could not resolve Gradle dependency."
+    }
+  ]
+}
