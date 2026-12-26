@@ -181,7 +181,7 @@ class Brain:
             ("openrouter", "OpenRouter", "OPENROUTER_API_KEY", (os.getenv("OPENROUTER_BASE_URL") or "https://openrouter.ai/api/v1"), "openrouter/auto"),
             ("groq", "Groq", "GROQ_API_KEY", (os.getenv("GROQ_BASE_URL") or "https://api.groq.com/openai/v1"), "openai/gpt-oss-120b"),
             ("mistral", "Mistral", "MISTRAL_API_KEY", (os.getenv("MISTRAL_BASE_URL") or "https://api.mistral.ai/v1"), "mistral-small-latest"),
-            ("nvidia", "NVIDIA NIM", "NVIDIA_API_KEY", (os.getenv("NVIDIA_BASE_URL") or "https://integrate.api.nvidia.com/v1"), "meta/llama-3.1-70b-instruct"),
+            ("nvidia", "NVIDIA NIM", "NVIDIA_API_KEY", (os.getenv("NVIDIA_BASE_URL") or "https://integrate.api.nvidia.com/v1"), "meta/llama-3.3-70b-instruct"),
             ("cohere", "Cohere", "COHERE_API_KEY", (os.getenv("COHERE_BASE_URL") or "https://api.cohere.ai/compatibility/v1"), "command-a-03-2025"),
             ("sambanova", "SambaNova", "SAMBANOVA_API_KEY", (os.getenv("SAMBANOVA_BASE_URL") or "https://api.sambanova.ai/v1"), "Meta-Llama-3.3-70B-Instruct"),
         ]
@@ -207,7 +207,7 @@ class Brain:
             "openrouter": "openrouter/auto",
             "groq": "openai/gpt-oss-120b",
             "mistral": "mistral-small-latest",
-            "nvidia": "meta/llama-3.1-70b-instruct",
+            "nvidia": "meta/llama-3.3-70b-instruct",
             "cohere": "command-a-03-2025",
             "sambanova": "Meta-Llama-3.3-70B-Instruct",
         }
@@ -219,7 +219,7 @@ class Brain:
             "openrouter": "openrouter/auto",
             "groq": "openai/gpt-oss-120b",
             "mistral": "mistral-small-latest",
-            "nvidia": "meta/llama-3.1-70b-instruct",
+            "nvidia": "meta/llama-3.3-70b-instruct",
             "cohere": "command-a-03-2025",
             "sambanova": "Meta-Llama-3.3-70B-Instruct",
         }
@@ -336,7 +336,7 @@ class Brain:
         if ident == "gemini":
             if ident not in self._clients:
                 self._clients[ident] = genai.Client(api_key=provider["key"])
-            cfg = {"system_instruction": SYSTEM, "max_output_tokens": 32768}
+            cfg = {"system_instruction": SYSTEM, "max_output_tokens": 8192}
             if as_json:
                 cfg["response_mime_type"] = "application/json"
             if search and USE_SEARCH:
@@ -358,14 +358,14 @@ class Brain:
         headers = {"Content-Type": "application/json", "Accept": "application/json"}
         if ident == "anthropic":
             headers.update({"x-api-key": provider["key"], "anthropic-version": "2023-06-01"})
-            body = {"model": model, "max_tokens": 32768, "system": SYSTEM,
+            body = {"model": model, "max_tokens": 8192, "system": SYSTEM,
                     "messages": [{"role": "user", "content": prompt}]}
             data = self._post_json(provider, provider["base"] + "/messages", body, headers)
         elif ident == "openai":
             # OpenAI's Responses API is the preferred current interface.
             headers["Authorization"] = "Bearer " + provider["key"]
             body = {"model": model, "instructions": SYSTEM, "input": prompt,
-                    "max_output_tokens": 32768}
+                    "max_output_tokens": 8192}
             if as_json:
                 body["text"] = {"format": {"type": "json_object"}}
             data = self._post_json(provider, provider["base"] + "/responses", body, headers)
@@ -375,7 +375,7 @@ class Brain:
             body = {"model": model,
                     "messages": [{"role": "system", "content": SYSTEM},
                                  {"role": "user", "content": prompt}],
-                    "max_tokens": 32768, "temperature": 0.2}
+                    "max_tokens": 8192, "temperature": 0.2}
             if as_json and ident == "deepseek":
                 body["response_format"] = {"type": "json_object"}
             if ident == "openrouter":
