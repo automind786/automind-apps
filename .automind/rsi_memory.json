@@ -1,5 +1,15 @@
 {
   "version": 2,
-  "lessons": [],
-  "provider_scores": {}
+  "lessons": [
+    "Do not include web dashboard files in native Android repository checks.",
+    "Ensure all external URLs use secure HTTPS protocols rather than HTTP.",
+    "Strictly adhere to native Android project structure without web assets.",
+    "Validate project compliance rules against native build configurations only."
+  ],
+  "provider_scores": {
+    "gemini": {
+      "ok": 16,
+      "fail": 0
+    }
+  }
 }
