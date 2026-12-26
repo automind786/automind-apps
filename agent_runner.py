@@ -2,6 +2,13 @@
 """Self-healing builder agent: Plan -> Build -> Verify/Heal -> Save state."""
 from __future__ import annotations
 
+try:
+    from rsi.evaluator import rank_providers as _rsi_rank_providers, get_learned_rules_prompt as _rsi_rules
+    _RSI_ENABLED = True
+except Exception:
+    _RSI_ENABLED = False
+
+
 import hashlib
 import importlib.util
 import socket
