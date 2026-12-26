@@ -27,9 +27,9 @@
       "last_seen": "2026-12-26T04:04:45Z"
     },
     "cohere": {
-      "ok": 1,
+      "ok": 2,
       "fail": 0,
-      "last_seen": "2026-12-26T04:04:47Z"
+      "last_seen": "2026-12-26T05:19:20Z"
     }
   },
   "history": [
@@ -63,6 +63,13 @@
     },
     {
       "time": "2026-12-26T04:04:47Z",
+      "provider": "cohere",
+      "success": true,
+      "error_type": "GRADLE_BUILD_FAIL",
+      "snippet": "Agent Build failed on GitHub Actions. Check Gradle verification, API model names, and JSON output."
+    },
+    {
+      "time": "2026-12-26T05:19:20Z",
       "provider": "cohere",
       "success": true,
       "error_type": "GRADLE_BUILD_FAIL",
