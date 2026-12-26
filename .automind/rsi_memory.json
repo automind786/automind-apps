@@ -2,7 +2,8 @@
   "version": 1,
   "lessons": [
     "Always set a valid default Gemini model (gemini-2.5-flash).",
-    "[GRADLE_BUILD_FAIL] Inspect error log: BUILD FAILED in 3s | What went wrong: Could not resolve Gradle dependency."
+    "[GRADLE_BUILD_FAIL] Inspect error log: BUILD FAILED in 3s | What went wrong: Could not resolve Gradle dependency.",
+    "Ensure Gradle configurations, API model names, and JSON outputs are validated and consistent before triggering builds."
   ],
   "provider_scores": {
     "gemini": {
@@ -14,6 +15,21 @@
       "ok": 1,
       "fail": 0,
       "last_seen": "2026-12-26T03:50:40Z"
+    },
+    "mistral": {
+      "ok": 0,
+      "fail": 1,
+      "last_seen": "2026-12-26T04:04:45Z"
+    },
+    "nvidia": {
+      "ok": 0,
+      "fail": 1,
+      "last_seen": "2026-12-26T04:04:45Z"
+    },
+    "cohere": {
+      "ok": 1,
+      "fail": 0,
+      "last_seen": "2026-12-26T04:04:47Z"
     }
   },
   "history": [
@@ -30,6 +46,27 @@
       "success": true,
       "error_type": "GRADLE_BUILD_FAIL",
       "snippet": "BUILD FAILED in 3s | What went wrong: Could not resolve Gradle dependency."
+    },
+    {
+      "time": "2026-12-26T04:04:45Z",
+      "provider": "mistral",
+      "success": false,
+      "error_type": "NETWORK_ERROR",
+      "snippet": "HTTP Error 402: Payment Required"
+    },
+    {
+      "time": "2026-12-26T04:04:45Z",
+      "provider": "nvidia",
+      "success": false,
+      "error_type": "NETWORK_ERROR",
+      "snippet": "HTTP Error 410: Gone"
+    },
+    {
+      "time": "2026-12-26T04:04:47Z",
+      "provider": "cohere",
+      "success": true,
+      "error_type": "GRADLE_BUILD_FAIL",
+      "snippet": "Agent Build failed on GitHub Actions. Check Gradle verification, API model names, and JSON output."
     }
   ]
 }
